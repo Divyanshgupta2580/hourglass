@@ -11,7 +11,7 @@ export const GROUPS = {
 export const DEFAULTS = {
   sites: ['x.com', 'youtube.com', 'instagram.com', 'reddit.com'],
   limitEnabled: true,
-  dailyLimitMin: 30,
+  limits: { weekdays: 30, weekends: 60 }, // minutes a day
   focus: {
     enabled: false,
     weekdays: [
@@ -37,9 +37,14 @@ export function withDefaults(settings) {
     weekdays: focus.weekdays ?? DEFAULTS.focus.weekdays,
     weekends: focus.weekends ?? DEFAULTS.focus.weekends,
   };
+  // Before 0.4 there was one allowance for every day.
+  const old = settings?.dailyLimitMin;
+  const limits = settings?.limits ?? (old != null ? { weekdays: old, weekends: old } : DEFAULTS.limits);
+  const { dailyLimitMin, ...rest } = settings ?? {};
   return {
     ...DEFAULTS,
-    ...settings,
+    ...rest,
+    limits: { ...limits },
     focus: structuredClone({ enabled: focus.enabled ?? DEFAULTS.focus.enabled, ...windows }),
   };
 }
@@ -100,7 +105,12 @@ export function activePeriod(focus, d) {
   return periodsOf(focus).find((p) => inPeriod(p, d)) ?? null;
 }
 
-// Which group's windows apply to a date: weekdays or weekends.
+// Today's allowance in minutes.
+export function limitFor(settings, d) {
+  return settings.limits[groupOf(d)];
+}
+
+// Which group applies to a date: weekdays or weekends.
 export function groupOf(d) {
   return GROUPS.weekends.days.includes(d.getDay()) ? 'weekends' : 'weekdays';
 }
@@ -142,7 +152,7 @@ export function nextMidnight(d) {
 
 // The one place that decides whether the sites are closed right now.
 export function status(settings, usedSec, now) {
-  const limitSec = settings.limitEnabled ? settings.dailyLimitMin * 60 : Infinity;
+  const limitSec = settings.limitEnabled ? limitFor(settings, now) * 60 : Infinity;
   const remainingSec = Math.max(0, limitSec - usedSec);
   if (inFocus(settings.focus, now)) {
     return { blocked: true, reason: 'focus', until: focusEndsAt(settings.focus, now), remainingSec };

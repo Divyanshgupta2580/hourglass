@@ -44,13 +44,17 @@ test('focus period across midnight belongs to the day it started', () => {
 });
 
 test('status: limit, focus, and open', () => {
-  const s = withDefaults({ dailyLimitMin: 30, focus: { enabled: true } });
+  const s = withDefaults({ limits: { weekdays: 30, weekends: 60 }, focus: { enabled: true } });
   assert.equal(status(s, 10 * 60, at(MON, '19:00')).blocked, false);
   assert.equal(status(s, 10 * 60, at(MON, '19:00')).remainingSec, 20 * 60);
   assert.equal(status(s, 30 * 60, at(MON, '19:00')).reason, 'limit');
   assert.equal(status(s, 0, at(MON, '10:00')).reason, 'focus');
   assert.equal(status({ ...s, limitEnabled: false }, 999999, at(MON, '19:00')).blocked, false);
-  assert.equal(status({ ...s, dailyLimitMin: 0 }, 0, at(MON, '19:00')).reason, 'limit');
+  assert.equal(status({ ...s, limits: { weekdays: 0, weekends: 60 } }, 0, at(MON, '19:00')).reason, 'limit');
+  // Weekends get their own allowance.
+  assert.equal(status(s, 30 * 60, at(SUN, '19:00')).blocked, false);
+  assert.equal(status(s, 30 * 60, at(SUN, '19:00')).remainingSec, 30 * 60);
+  assert.equal(status(s, 60 * 60, at(SUN, '19:00')).reason, 'limit');
 });
 
 test('several windows a day, different on weekends', () => {
@@ -69,6 +73,9 @@ test('back-to-back windows end at the last one', () => {
 });
 
 test('older settings are migrated', () => {
+  const one = withDefaults({ dailyLimitMin: 45 });
+  assert.deepEqual(one.limits, { weekdays: 45, weekends: 45 });
+  assert.equal('dailyLimitMin' in one, false);
   const v1 = withDefaults({ focus: { enabled: true, start: '08:00', end: '10:00', days: [2] } });
   assert.deepEqual(v1.focus, { enabled: true, weekdays: [{ start: '08:00', end: '10:00' }], weekends: [] });
   const v2 = withDefaults({ focus: { enabled: false, periods: [

@@ -1,4 +1,4 @@
-import { withDefaults, normalizeDomain, dayKey, fmtDuration, GROUPS, groupOf, toMin, sortWindows } from './lib.js';
+import { withDefaults, normalizeDomain, dayKey, fmtDuration, GROUPS, groupOf, toMin, sortWindows, limitFor } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -44,7 +44,14 @@ function render() {
 
   $('limitEnabled').checked = settings.limitEnabled;
   $('limitSection').classList.toggle('off', !settings.limitEnabled);
-  if (document.activeElement !== $('limit')) $('limit').value = settings.dailyLimitMin;
+  const todayKey = groupOf(new Date());
+  for (const input of document.querySelectorAll('.limit input')) {
+    const key = input.dataset.key;
+    if (document.activeElement !== input) input.value = settings.limits[key];
+    const card = $(`limit-${key}`);
+    card.classList.toggle('is-today', key === todayKey);
+    card.querySelector('.badge').hidden = key !== todayKey;
+  }
 
   const f = settings.focus;
   $('focusEnabled').checked = f.enabled;
@@ -69,7 +76,7 @@ function groupView(key) {
   const windows = settings.focus[key];
 
   const head = el('div', { className: 'group-head' }, [
-    el('h3', {}, [g.label, ...(isToday ? [el('span', { className: 'today', textContent: 'Today' })] : [])]),
+    el('h3', {}, [g.label, ...(isToday ? [el('span', { className: 'badge', textContent: 'Today' })] : [])]),
     el('span', { className: 'muted', textContent: g.range }),
   ]);
   const timeline = el('div', { className: 'timeline', id: `tl-${key}` });
@@ -152,10 +159,10 @@ async function renderToday() {
   await chrome.runtime.sendMessage('tick').catch(() => {});
   const { usage } = await chrome.storage.local.get('usage');
   const used = usage?.day === dayKey(new Date()) ? usage.seconds : 0;
-  const limitSec = settings.dailyLimitMin * 60;
+  const limitSec = limitFor(settings, new Date()) * 60;
   $('todayText').textContent = used < 60
-    ? 'Nothing used yet today.'
-    : `${fmtDuration(used)} used today.`;
+    ? `Nothing used yet today, out of ${fmtDuration(limitSec)}.`
+    : `${fmtDuration(used)} of ${fmtDuration(limitSec)} used today.`;
   const frac = limitSec ? Math.min(1, used / limitSec) : 1;
   $('todayFill').style.width = `${frac * 100}%`;
   $('todayBar').classList.toggle('low', frac >= 0.85);
@@ -181,12 +188,15 @@ $('limitEnabled').addEventListener('change', (e) => {
   settings.limitEnabled = e.target.checked;
   save();
 });
-$('limit').addEventListener('change', (e) => {
-  const n = Math.round(Number(e.target.value));
-  settings.dailyLimitMin = Number.isFinite(n) ? Math.min(1440, Math.max(0, n)) : settings.dailyLimitMin;
-  e.target.value = settings.dailyLimitMin;
-  save();
-});
+for (const input of document.querySelectorAll('.limit input')) {
+  input.addEventListener('change', () => {
+    const key = input.dataset.key;
+    const n = Math.round(Number(input.value));
+    if (input.value !== '' && Number.isFinite(n)) settings.limits[key] = Math.min(1440, Math.max(0, n));
+    input.value = settings.limits[key];
+    save();
+  });
+}
 $('focusEnabled').addEventListener('change', (e) => {
   settings.focus.enabled = e.target.checked;
   save();

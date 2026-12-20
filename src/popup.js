@@ -1,4 +1,4 @@
-import { withDefaults, dayKey, status, inPeriod, periodsOf, sortWindows, fmtHM, GROUPS, fmtClock, fmtDuration } from './lib.js';
+import { limitFor, withDefaults, dayKey, status, inPeriod, periodsOf, sortWindows, fmtHM, GROUPS, fmtClock, fmtDuration } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,13 +23,13 @@ async function render() {
     $('sub').textContent = 'Your allowance resets at midnight';
   } else if (s.limitEnabled) {
     $('big').textContent = fmtDuration(st.remainingSec);
-    $('sub').textContent = `left of ${fmtDuration(s.dailyLimitMin * 60)} today`;
+    $('sub').textContent = `left of ${fmtDuration(limitFor(s, now) * 60)} today`;
   } else {
     $('big').textContent = fmtDuration(used || 0);
     $('sub').textContent = 'spent today, no daily limit';
   }
 
-  const limitSec = s.dailyLimitMin * 60;
+  const limitSec = limitFor(s, now) * 60;
   const frac = s.limitEnabled && limitSec > 0 ? Math.min(1, used / limitSec) : 0;
   $('fill').style.width = `${(1 - frac) * 100}%`;
   $('bar').classList.toggle('low', s.limitEnabled && st.remainingSec <= 300);

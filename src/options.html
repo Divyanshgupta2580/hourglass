@@ -37,6 +37,19 @@
 
     .row { display: flex; align-items: center; gap: 10px; }
     input[type='number'] { width: 80px; }
+    .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .limit {
+      display: grid; gap: 10px;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .limit.is-today { border-color: var(--accent); }
+    .limit-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
+    .limit-input { display: flex; align-items: center; gap: 10px; }
+    .small { font-size: 12px; }
+    .badge {
+      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent);
+    }
     .groups { display: grid; gap: 14px; }
     .group {
       background: var(--surface);
@@ -46,10 +59,7 @@
     }
     .group-head { display: flex; justify-content: space-between; align-items: baseline; }
     .group-head h3 { font-family: var(--serif); font-weight: 400; font-size: 17px; margin: 0; }
-    .group-head .today {
-      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
-      color: var(--accent); margin-left: 8px;
-    }
+    .group-head .badge { margin-left: 8px; }
 
     .timeline { position: relative; height: 8px; margin: 16px 0 6px; border-radius: 4px; background: var(--bg); }
     .timeline .seg { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
@@ -103,11 +113,19 @@
         <h2>Daily allowance</h2>
         <label class="switch"><input type="checkbox" id="limitEnabled"><span></span></label>
       </div>
-      <p class="hint muted">Shared across all the sites above. Counted only while the tab is in front and you're at the keyboard. Resets at midnight.</p>
+      <p class="hint muted">Shared across all the sites above, with its own amount for weekdays and weekends. Counted only while the tab is in front and you're at the keyboard. Resets at midnight.</p>
       <div class="body">
-        <div class="row">
-          <input type="number" id="limit" min="0" max="1440" step="5">
-          <span class="muted">minutes a day</span>
+        <div class="limits">
+          <label class="limit" id="limit-weekdays">
+            <span class="limit-head"><span class="serif">Weekdays</span><span class="badge" hidden>Today</span></span>
+            <span class="limit-input"><input type="number" min="0" max="1440" step="5" data-key="weekdays"><span class="muted">min a day</span></span>
+            <span class="muted small">Mon – Fri</span>
+          </label>
+          <label class="limit" id="limit-weekends">
+            <span class="limit-head"><span class="serif">Weekends</span><span class="badge" hidden>Today</span></span>
+            <span class="limit-input"><input type="number" min="0" max="1440" step="5" data-key="weekends"><span class="muted">min a day</span></span>
+            <span class="muted small">Sat – Sun</span>
+          </label>
         </div>
         <div class="today">
           <span id="todayText" class="muted"></span>

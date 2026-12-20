@@ -4,9 +4,10 @@ A small browser extension for Dia (or any Chromium browser) that sets a daily
 time allowance for distracting sites, plus optional focus hours when those sites
 stay closed.
 
-- **Daily allowance:** one shared budget, for example 30 minutes a day across X,
-  YouTube, Instagram and Reddit. Time is counted only while one of those tabs is
-  in front and you're at the keyboard. It resets at midnight.
+- **Daily allowance:** one shared budget, with its own amount for weekdays and
+  weekends, for example 30 minutes a day on weekdays and 60 at weekends across
+  X, YouTube, Instagram and Reddit. Time is counted only while one of those tabs
+  is in front and you're at the keyboard. It resets at midnight.
 - **Focus hours:** any number of windows for weekdays and, separately, for
   weekends, when the sites are closed whatever is left of the allowance. For
   example 9:00–11:00 and 22:00–23:30 on weekdays, 10:00–12:00 at weekends. A
