@@ -53,3 +53,7 @@ On each event or 30-second alarm it adds the time since that timestamp (at most
 
 Blocking uses `declarativeNetRequest` redirect rules, which are added while the
 sites are closed and removed when they open again.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
