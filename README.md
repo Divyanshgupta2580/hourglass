@@ -7,9 +7,10 @@ stay closed.
 - **Daily allowance:** one shared budget, for example 30 minutes a day across X,
   YouTube, Instagram and Reddit. Time is counted only while one of those tabs is
   in front and you're at the keyboard. It resets at midnight.
-- **Focus hours:** a daily window, for example 09:00 to 18:00 on weekdays, when the
-  sites are closed whatever is left of the allowance. A window can run past
-  midnight (22:00 to 02:00).
+- **Focus hours:** one or more periods, each with its own days, when the sites
+  are closed whatever is left of the allowance. For example 09:00 to 18:00 on
+  weekdays and 10:00 to 13:00 at weekends. A period can run past midnight
+  (22:00 to 02:00).
 - When a site closes, open tabs are sent to a calm "time to focus" page. When it
   opens again, that page offers a link back.
 

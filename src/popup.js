@@ -1,4 +1,4 @@
-import { withDefaults, dayKey, status, inFocus, fmtClock, fmtDuration, fmtDays } from './lib.js';
+import { withDefaults, dayKey, status, inPeriod, fmtClock, fmtDuration, fmtDays } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,9 +36,26 @@ async function render() {
   $('bar').hidden = !s.limitEnabled;
 
   const f = s.focus;
-  $('focus').innerHTML = f.enabled
-    ? `<span class="dot ${inFocus(f, now) ? 'on' : ''}"></span>Focus hours ${f.start}–${f.end}, ${fmtDays(f.days)}`
-    : `<span class="dot"></span><span class="muted">No focus hours set</span>`;
+  const periods = f.enabled ? f.periods.filter((p) => p.days.length) : [];
+  $('focus').replaceChildren(
+    ...(periods.length
+      ? periods.map((p) => {
+          const row = document.createElement('div');
+          row.className = 'period';
+          row.innerHTML = `<span class="dot ${inPeriod(p, now) ? 'on' : ''}"></span>`;
+          const days = fmtDays(p.days);
+          row.append(`${days[0].toUpperCase() + days.slice(1)}`);
+          const t = document.createElement('span');
+          t.className = 'muted';
+          t.textContent = `${p.start}–${p.end}`;
+          row.append(t);
+          return row;
+        })
+      : [Object.assign(document.createElement('div'), {
+          className: 'period muted',
+          innerHTML: '<span class="dot"></span>No focus hours set',
+        })]),
+  );
 }
 
 render();

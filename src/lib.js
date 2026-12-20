@@ -7,17 +7,23 @@ export const DEFAULTS = {
   dailyLimitMin: 30,
   focus: {
     enabled: false,
-    start: '09:00',
-    end: '18:00',
-    days: [1, 2, 3, 4, 5], // 0 = Sunday
+    // Each period has its own days, so weekdays and weekends can differ. 0 = Sunday.
+    periods: [
+      { start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] },
+      { start: '10:00', end: '13:00', days: [0, 6] },
+    ],
   },
 };
 
 export function withDefaults(settings) {
+  const focus = settings?.focus ?? {};
+  // v0.1 stored a single period as focus.{start,end,days}.
+  const periods = focus.periods ??
+    (focus.start ? [{ start: focus.start, end: focus.end, days: focus.days ?? [] }] : DEFAULTS.focus.periods);
   return {
     ...DEFAULTS,
     ...settings,
-    focus: { ...DEFAULTS.focus, ...(settings?.focus ?? {}) },
+    focus: { enabled: focus.enabled ?? DEFAULTS.focus.enabled, periods: structuredClone(periods) },
   };
 }
 
@@ -52,18 +58,26 @@ export function toMin(hhmm) {
   return h * 60 + m;
 }
 
-// Is `d` inside the focus period? A period may cross midnight (e.g. 22:00–02:00);
+// Is `d` inside this period? A period may cross midnight (e.g. 22:00–02:00);
 // then the hours after midnight belong to the day the period started on.
-export function inFocus(focus, d) {
-  if (!focus?.enabled) return false;
-  const s = toMin(focus.start);
-  const e = toMin(focus.end);
+export function inPeriod(p, d) {
+  const s = toMin(p.start);
+  const e = toMin(p.end);
   if (s === e) return false;
   const m = d.getHours() * 60 + d.getMinutes();
   const day = d.getDay();
   const prev = (day + 6) % 7;
-  if (s < e) return focus.days.includes(day) && m >= s && m < e;
-  return (focus.days.includes(day) && m >= s) || (focus.days.includes(prev) && m < e);
+  if (s < e) return p.days.includes(day) && m >= s && m < e;
+  return (p.days.includes(day) && m >= s) || (p.days.includes(prev) && m < e);
+}
+
+export function activePeriod(focus, d) {
+  if (!focus?.enabled) return null;
+  return focus.periods.find((p) => inPeriod(p, d)) ?? null;
+}
+
+export function inFocus(focus, d) {
+  return activePeriod(focus, d) !== null;
 }
 
 function at(d, minutes) {
@@ -72,10 +86,15 @@ function at(d, minutes) {
   return r;
 }
 
+// When focus is over, following on into any period that starts right as one ends.
 export function focusEndsAt(focus, d) {
-  const r = at(d, toMin(focus.end));
-  if (r <= d) r.setDate(r.getDate() + 1);
-  return r;
+  let t = d;
+  for (let i = 0, p; i < 8 && (p = activePeriod(focus, t)); i++) {
+    const r = at(t, toMin(p.end));
+    if (r <= t) r.setDate(r.getDate() + 1);
+    t = r;
+  }
+  return t;
 }
 
 export function nextMidnight(d) {
@@ -117,5 +136,6 @@ export function fmtDays(days) {
   if (set === '12345') return 'weekdays';
   if (set === '06') return 'weekends';
   if (!days.length) return 'no days';
+  if (days.length === 1) return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][days[0]];
   return [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d)).map((d) => DAY_NAMES[d]).join(', ');
 }

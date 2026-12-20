@@ -37,7 +37,14 @@
 
     .row { display: flex; align-items: center; gap: 10px; }
     input[type='number'] { width: 80px; }
-    .days { display: flex; gap: 6px; margin-top: 14px; }
+    .period { padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .period:first-child { padding-top: 0; }
+    .period .label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 13px; }
+    .link { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; }
+    .link.quiet { color: var(--muted); }
+    .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    #addPeriod { margin-top: 16px; }
+    .days { display: flex; gap: 6px; margin-top: 12px; }
     .days button {
       width: 36px; height: 36px; border-radius: 50%;
       border: 1px solid var(--line); background: var(--surface); font-size: 13px;
@@ -95,14 +102,10 @@
         <h2>Focus hours</h2>
         <label class="switch"><input type="checkbox" id="focusEnabled"><span></span></label>
       </div>
-      <p class="hint muted">The sites stay closed during these hours, whatever is left of your allowance. A period can run past midnight.</p>
+      <p class="hint muted">The sites stay closed during these hours, whatever is left of your allowance. Give weekdays and weekends their own hours; a period can run past midnight.</p>
       <div class="body">
-        <div class="row">
-          <input type="time" id="start">
-          <span class="muted">to</span>
-          <input type="time" id="end">
-        </div>
-        <div class="days" id="days"></div>
+        <div id="periods"></div>
+        <button class="link" type="button" id="addPeriod">+ Add hours</button>
       </div>
     </section>
   </main>

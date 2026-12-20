@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeDomain, matchSite, inFocus, status, focusEndsAt, DEFAULTS } from '../src/lib.js';
+import { normalizeDomain, matchSite, inFocus, status, focusEndsAt, withDefaults, DEFAULTS } from '../src/lib.js';
 
 const at = (dateStr, hhmm) => new Date(`${dateStr}T${hhmm}:00`);
 // 2026-12-21 is a Monday, 2026-12-20 a Sunday.
@@ -24,7 +24,7 @@ test('matchSite covers subdomains, not lookalikes', () => {
 });
 
 test('focus period within a day', () => {
-  const f = { enabled: true, start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] };
+  const f = { enabled: true, periods: [{ start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] }] };
   assert.equal(inFocus(f, at(MON, '08:59')), false);
   assert.equal(inFocus(f, at(MON, '09:00')), true);
   assert.equal(inFocus(f, at(MON, '17:59')), true);
@@ -34,7 +34,7 @@ test('focus period within a day', () => {
 });
 
 test('focus period across midnight belongs to the day it started', () => {
-  const f = { enabled: true, start: '22:00', end: '02:00', days: [0] }; // Sunday night
+  const f = { enabled: true, periods: [{ start: '22:00', end: '02:00', days: [0] }] }; // Sunday night
   assert.equal(inFocus(f, at(SUN, '23:30')), true);
   assert.equal(inFocus(f, at(MON, '01:30')), true);
   assert.equal(inFocus(f, at(MON, '02:00')), false);
@@ -44,11 +44,33 @@ test('focus period across midnight belongs to the day it started', () => {
 });
 
 test('status: limit, focus, and open', () => {
-  const s = { ...DEFAULTS, dailyLimitMin: 30, focus: { ...DEFAULTS.focus, enabled: true } };
+  const s = withDefaults({ dailyLimitMin: 30, focus: { enabled: true } });
   assert.equal(status(s, 10 * 60, at(MON, '19:00')).blocked, false);
   assert.equal(status(s, 10 * 60, at(MON, '19:00')).remainingSec, 20 * 60);
   assert.equal(status(s, 30 * 60, at(MON, '19:00')).reason, 'limit');
   assert.equal(status(s, 0, at(MON, '10:00')).reason, 'focus');
   assert.equal(status({ ...s, limitEnabled: false }, 999999, at(MON, '19:00')).blocked, false);
   assert.equal(status({ ...s, dailyLimitMin: 0 }, 0, at(MON, '19:00')).reason, 'limit');
+});
+
+test('weekdays and weekends can have different hours', () => {
+  const f = withDefaults({ focus: { enabled: true } }).focus; // 09–18 weekdays, 10–13 weekends
+  assert.equal(inFocus(f, at(MON, '11:00')), true);
+  assert.equal(inFocus(f, at(MON, '17:00')), true);
+  assert.equal(inFocus(f, at(SUN, '11:00')), true);
+  assert.equal(inFocus(f, at(SUN, '14:00')), false);
+  assert.deepEqual(focusEndsAt(f, at(SUN, '11:00')), at(SUN, '13:00'));
+});
+
+test('back-to-back periods end at the last one', () => {
+  const f = { enabled: true, periods: [
+    { start: '09:00', end: '12:00', days: [1] },
+    { start: '12:00', end: '15:00', days: [1] },
+  ] };
+  assert.deepEqual(focusEndsAt(f, at(MON, '10:00')), at(MON, '15:00'));
+});
+
+test('v0.1 single-period settings are migrated', () => {
+  const s = withDefaults({ focus: { enabled: true, start: '08:00', end: '10:00', days: [2] } });
+  assert.deepEqual(s.focus, { enabled: true, periods: [{ start: '08:00', end: '10:00', days: [2] }] });
 });

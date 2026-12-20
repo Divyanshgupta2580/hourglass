@@ -1,4 +1,4 @@
-import { withDefaults, normalizeDomain, dayKey, fmtDuration } from './lib.js';
+import { withDefaults, normalizeDomain, dayKey, fmtDuration, fmtDays } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 const DAYS = [
@@ -53,23 +53,58 @@ function render() {
   const f = settings.focus;
   $('focusEnabled').checked = f.enabled;
   $('focusSection').classList.toggle('off', !f.enabled);
-  $('start').value = f.start;
-  $('end').value = f.end;
-  $('days').replaceChildren(
-    ...DAYS.map(([d, letter]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = letter;
-      b.title = DAY_LABELS[d];
-      b.setAttribute('aria-label', DAY_LABELS[d]);
-      b.setAttribute('aria-pressed', String(f.days.includes(d)));
-      b.onclick = () => {
-        f.days = f.days.includes(d) ? f.days.filter((x) => x !== d) : [...f.days, d];
+  // Don't rebuild while a time field is being edited, or it loses focus.
+  const editing = document.activeElement?.matches('#periods input');
+  if (!editing) {
+    $('periods').replaceChildren(...f.periods.map(periodView));
+  }
+}
+
+function el(tag, props = {}, children = []) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+
+function periodView(p) {
+  const label = fmtDays(p.days);
+  const remove = el('button', { type: 'button', className: 'link quiet', textContent: 'Remove' });
+  remove.onclick = () => {
+    settings.focus.periods = settings.focus.periods.filter((x) => x !== p);
+    save();
+  };
+
+  const time = (key) => {
+    const input = el('input', { type: 'time', value: p[key] });
+    input.setAttribute('aria-label', key === 'start' ? 'From' : 'To');
+    input.onchange = () => {
+      if (input.value) {
+        p[key] = input.value;
         save();
-      };
-      return b;
-    }),
-  );
+      }
+    };
+    return input;
+  };
+
+  const days = el('div', { className: 'days' }, DAYS.map(([d, letter]) => {
+    const b = el('button', { type: 'button', textContent: letter, title: DAY_LABELS[d] });
+    b.setAttribute('aria-label', DAY_LABELS[d]);
+    b.setAttribute('aria-pressed', String(p.days.includes(d)));
+    b.onclick = () => {
+      p.days = p.days.includes(d) ? p.days.filter((x) => x !== d) : [...p.days, d];
+      save();
+    };
+    return b;
+  }));
+
+  return el('div', { className: 'period' }, [
+    el('div', { className: 'label' }, [
+      el('span', { className: 'muted', textContent: label[0].toUpperCase() + label.slice(1) }),
+      remove,
+    ]),
+    el('div', { className: 'row' }, [time('start'), el('span', { className: 'muted', textContent: 'to' }), time('end')]),
+    days,
+  ]);
 }
 
 async function renderToday() {
@@ -115,14 +150,12 @@ $('focusEnabled').addEventListener('change', (e) => {
   settings.focus.enabled = e.target.checked;
   save();
 });
-for (const key of ['start', 'end']) {
-  $(key).addEventListener('change', (e) => {
-    if (e.target.value) {
-      settings.focus[key] = e.target.value;
-      save();
-    }
-  });
-}
+$('addPeriod').addEventListener('click', () => {
+  const taken = new Set(settings.focus.periods.flatMap((p) => p.days));
+  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => !taken.has(d));
+  settings.focus.periods = [...settings.focus.periods, { start: '09:00', end: '17:00', days }];
+  save();
+});
 
 load();
 setInterval(renderToday, 30000);
