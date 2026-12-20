@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hourglass</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    html, body { height: 100%; }
+    body { display: grid; place-items: center; }
+    main { text-align: center; padding: 24px; max-width: 460px; }
+    .glass { width: 28px; height: 40px; margin: 0 auto 32px; color: var(--accent); }
+    h1 { font-size: 44px; line-height: 1.1; margin: 0 0 14px; }
+    p { margin: 0; font-size: 15px; }
+    .site { margin-top: 28px; font-size: 13px; }
+    #back { display: inline-block; margin-top: 28px; }
+    #back[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg class="glass" viewBox="0 0 28 40" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M3 1h22M3 39h22M7 1h14c0 8-5.5 13-6 19 .5 6 6 11 6 19H7c0-8 5.5-13 6-19-.5-6-6-11-6-19z" stroke-linejoin="round" />
+      <path d="M9.5 36c1-3 3-5 4.5-6 1.5 1 3.5 3 4.5 6z" fill="currentColor" stroke="none" />
+    </svg>
+    <h1 class="serif" id="title">Time to focus.</h1>
+    <p class="muted" id="sub"></p>
+    <p class="site muted" id="site"></p>
+    <a id="back" hidden>Continue to the page</a>
+  </main>
+  <script type="module" src="blocked.js"></script>
+</body>
+</html>

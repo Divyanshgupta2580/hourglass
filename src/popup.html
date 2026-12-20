@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hourglass</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { width: 280px; padding: 18px 20px 16px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px; }
+    .brand { font-size: 15px; }
+    .big { font-size: 40px; line-height: 1; margin: 0; }
+    .sub { margin: 6px 0 14px; }
+    .focus { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+    .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--line); margin-right: 8px; vertical-align: 1px; }
+    .dot.on { background: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand serif">Hourglass</span>
+    <a href="#" id="settings" class="muted">Settings</a>
+  </header>
+
+  <p class="big serif" id="big">–</p>
+  <p class="sub muted" id="sub"></p>
+  <div class="bar" id="bar"><span id="fill" style="width:0"></span></div>
+
+  <div class="focus" id="focus"></div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

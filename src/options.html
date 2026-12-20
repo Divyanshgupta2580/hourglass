@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Hourglass · Settings</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    main { max-width: 560px; margin: 0 auto; padding: 64px 24px 96px; }
+    h1 { font-size: 34px; margin: 0 0 4px; }
+    .lede { margin: 0 0 40px; }
+    section { padding: 28px 0; border-top: 1px solid var(--line); }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    h2 { font-size: 20px; margin: 0; }
+    .hint { margin: 6px 0 0; font-size: 13px; }
+    .body { margin-top: 18px; }
+    .off .body { opacity: 0.4; pointer-events: none; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 6px 5px 12px;
+      border: 1px solid var(--line); border-radius: 999px;
+      background: var(--surface);
+    }
+    .chip button {
+      border: 0; background: none; color: var(--muted);
+      width: 20px; height: 20px; border-radius: 50%; line-height: 1;
+    }
+    .chip button:hover { background: var(--line); color: var(--ink); }
+    .add { display: flex; gap: 8px; }
+    .add input { flex: 1; }
+    .btn {
+      border: 1px solid var(--line); background: var(--surface);
+      border-radius: 8px; padding: 7px 14px;
+    }
+    .btn:hover { border-color: var(--muted); }
+
+    .row { display: flex; align-items: center; gap: 10px; }
+    input[type='number'] { width: 80px; }
+    .days { display: flex; gap: 6px; margin-top: 14px; }
+    .days button {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid var(--line); background: var(--surface); font-size: 13px;
+    }
+    .days button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+    .today { margin-top: 18px; font-size: 13px; }
+    .today .bar { margin-top: 8px; }
+    .error { color: var(--warn); font-size: 13px; margin: 8px 0 0; min-height: 1em; }
+    #saved {
+      position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 8px);
+      font-size: 13px; color: var(--muted); opacity: 0; transition: 0.25s;
+    }
+    #saved.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Hourglass</h1>
+    <p class="lede muted">A little time for the sites that pull you in, and hours when they stay closed.</p>
+
+    <section>
+      <div class="head"><h2>Sites</h2></div>
+      <p class="hint muted">Subdomains count too: <em>youtube.com</em> covers <em>m.youtube.com</em>.</p>
+      <div class="body">
+        <div class="chips" id="chips"></div>
+        <form class="add" id="addForm">
+          <input type="text" id="addInput" placeholder="news.ycombinator.com" autocomplete="off">
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <p class="error" id="addError"></p>
+      </div>
+    </section>
+
+    <section id="limitSection">
+      <div class="head">
+        <h2>Daily allowance</h2>
+        <label class="switch"><input type="checkbox" id="limitEnabled"><span></span></label>
+      </div>
+      <p class="hint muted">Shared across all the sites above. Counted only while the tab is in front and you're at the keyboard. Resets at midnight.</p>
+      <div class="body">
+        <div class="row">
+          <input type="number" id="limit" min="0" max="1440" step="5">
+          <span class="muted">minutes a day</span>
+        </div>
+        <div class="today">
+          <span id="todayText" class="muted"></span>
+          <div class="bar" id="todayBar"><span id="todayFill"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="focusSection">
+      <div class="head">
+        <h2>Focus hours</h2>
+        <label class="switch"><input type="checkbox" id="focusEnabled"><span></span></label>
+      </div>
+      <p class="hint muted">The sites stay closed during these hours, whatever is left of your allowance. A period can run past midnight.</p>
+      <div class="body">
+        <div class="row">
+          <input type="time" id="start">
+          <span class="muted">to</span>
+          <input type="time" id="end">
+        </div>
+        <div class="days" id="days"></div>
+      </div>
+    </section>
+  </main>
+  <div id="saved">Saved</div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
