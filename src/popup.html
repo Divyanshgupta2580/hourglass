@@ -11,10 +11,10 @@
     .big { font-size: 40px; line-height: 1; margin: 0; }
     .sub { margin: 6px 0 14px; }
     .focus { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
-    .focus .period { display: flex; align-items: center; }
+    .focus .period { display: flex; align-items: baseline; gap: 0; }
     .focus .period + .period { margin-top: 4px; }
-    .focus .period .muted:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
-    .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--line); margin-right: 8px; vertical-align: 1px; }
+    .focus .period .muted:last-child { margin-left: auto; padding-left: 12px; text-align: right; white-space: pre-line; font-variant-numeric: tabular-nums; }
+    .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--line); margin-right: 8px; flex: none; transform: translateY(-1px); }
     .dot.on { background: var(--accent); }
   </style>
 </head>

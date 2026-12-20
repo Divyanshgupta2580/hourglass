@@ -1,10 +1,6 @@
-import { withDefaults, normalizeDomain, dayKey, fmtDuration, fmtDays } from './lib.js';
+import { withDefaults, normalizeDomain, dayKey, fmtDuration, GROUPS, groupOf, toMin, sortWindows } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
-const DAYS = [
-  [1, 'M'], [2, 'T'], [3, 'W'], [4, 'T'], [5, 'F'], [6, 'S'], [0, 'S'],
-];
-const DAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 let settings;
 
@@ -54,9 +50,10 @@ function render() {
   $('focusEnabled').checked = f.enabled;
   $('focusSection').classList.toggle('off', !f.enabled);
   // Don't rebuild while a time field is being edited, or it loses focus.
-  const editing = document.activeElement?.matches('#periods input');
-  if (!editing) {
-    $('periods').replaceChildren(...f.periods.map(periodView));
+  if (!document.activeElement?.matches('#groups input')) {
+    $('groups').replaceChildren(...Object.keys(GROUPS).map(groupView));
+  } else {
+    for (const key of Object.keys(GROUPS)) drawTimeline(key);
   }
 }
 
@@ -66,45 +63,89 @@ function el(tag, props = {}, children = []) {
   return e;
 }
 
-function periodView(p) {
-  const label = fmtDays(p.days);
-  const remove = el('button', { type: 'button', className: 'link quiet', textContent: 'Remove' });
-  remove.onclick = () => {
-    settings.focus.periods = settings.focus.periods.filter((x) => x !== p);
+function groupView(key) {
+  const g = GROUPS[key];
+  const isToday = groupOf(new Date()) === key;
+  const windows = settings.focus[key];
+
+  const head = el('div', { className: 'group-head' }, [
+    el('h3', {}, [g.label, ...(isToday ? [el('span', { className: 'today', textContent: 'Today' })] : [])]),
+    el('span', { className: 'muted', textContent: g.range }),
+  ]);
+  const timeline = el('div', { className: 'timeline', id: `tl-${key}` });
+  timeline.setAttribute('aria-hidden', 'true');
+  const ticks = el('div', { className: 'ticks' }, ['00', '06', '12', '18', '24'].map((t) => el('span', { textContent: t })));
+
+  const list = windows.length
+    ? el('ul', { className: 'windows' }, windows.map((w) => windowRow(key, w)))
+    : el('p', { className: 'empty muted', textContent: `No focus windows on ${g.label.toLowerCase()}.` });
+
+  const add = el('button', { type: 'button', className: 'link', textContent: '+ Add a window' });
+  add.onclick = () => {
+    const last = sortWindows(windows).at(-1);
+    const startMin = last ? (toMin(last.end) + 60) % 1440 : 9 * 60;
+    const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    settings.focus[key] = [...windows, { start: hm(startMin), end: hm((startMin + 60) % 1440) }];
     save();
   };
 
-  const time = (key) => {
-    const input = el('input', { type: 'time', value: p[key] });
-    input.setAttribute('aria-label', key === 'start' ? 'From' : 'To');
+  const card = el('div', { className: 'group' }, [head, timeline, ticks, list, add]);
+  queueMicrotask(() => drawTimeline(key));
+  return card;
+}
+
+function windowRow(key, w) {
+  const time = (field) => {
+    const input = el('input', { type: 'time', value: w[field] });
+    input.setAttribute('aria-label', field === 'start' ? 'From' : 'To');
     input.onchange = () => {
-      if (input.value) {
-        p[key] = input.value;
-        save();
-      }
+      if (!input.value) return;
+      w[field] = input.value;
+      len.textContent = lengthOf(w);
+      save();
     };
     return input;
   };
+  const len = el('span', { className: 'len muted', textContent: lengthOf(w) });
+  const x = el('button', { type: 'button', className: 'x', textContent: '×' });
+  x.setAttribute('aria-label', `Remove ${w.start} to ${w.end}`);
+  x.onclick = () => {
+    settings.focus[key] = settings.focus[key].filter((o) => o !== w);
+    save();
+  };
+  return el('li', {}, [time('start'), el('span', { className: 'muted', textContent: 'to' }), time('end'), len, x]);
+}
 
-  const days = el('div', { className: 'days' }, DAYS.map(([d, letter]) => {
-    const b = el('button', { type: 'button', textContent: letter, title: DAY_LABELS[d] });
-    b.setAttribute('aria-label', DAY_LABELS[d]);
-    b.setAttribute('aria-pressed', String(p.days.includes(d)));
-    b.onclick = () => {
-      p.days = p.days.includes(d) ? p.days.filter((x) => x !== d) : [...p.days, d];
-      save();
-    };
-    return b;
-  }));
+function lengthOf(w) {
+  let m = toMin(w.end) - toMin(w.start);
+  if (m <= 0) m += 1440;
+  return fmtDuration(m * 60).replace(' min', 'm').replace(' h', 'h');
+}
 
-  return el('div', { className: 'period' }, [
-    el('div', { className: 'label' }, [
-      el('span', { className: 'muted', textContent: label[0].toUpperCase() + label.slice(1) }),
-      remove,
-    ]),
-    el('div', { className: 'row' }, [time('start'), el('span', { className: 'muted', textContent: 'to' }), time('end')]),
-    days,
-  ]);
+// Bars on a 24-hour track; a window past midnight wraps to the start of the track.
+function drawTimeline(key) {
+  const tl = document.getElementById(`tl-${key}`);
+  if (!tl) return;
+  const pct = (m) => `${(m / 1440) * 100}%`;
+  const segs = [];
+  for (const w of settings.focus[key]) {
+    const s = toMin(w.start), e = toMin(w.end);
+    if (s === e) continue;
+    if (s < e) segs.push([s, e]);
+    else segs.push([s, 1440], [0, e]);
+  }
+  const children = segs.map(([s, e]) => el('span', { className: 'seg' }, []));
+  children.forEach((c, i) => {
+    c.style.left = pct(segs[i][0]);
+    c.style.width = pct(segs[i][1] - segs[i][0]);
+  });
+  if (groupOf(new Date()) === key) {
+    const now = new Date();
+    const n = el('span', { className: 'now', title: 'Now' });
+    n.style.left = pct(now.getHours() * 60 + now.getMinutes());
+    children.push(n);
+  }
+  tl.replaceChildren(...children);
 }
 
 async function renderToday() {
@@ -150,12 +191,5 @@ $('focusEnabled').addEventListener('change', (e) => {
   settings.focus.enabled = e.target.checked;
   save();
 });
-$('addPeriod').addEventListener('click', () => {
-  const taken = new Set(settings.focus.periods.flatMap((p) => p.days));
-  const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => !taken.has(d));
-  settings.focus.periods = [...settings.focus.periods, { start: '09:00', end: '17:00', days }];
-  save();
-});
-
 load();
 setInterval(renderToday, 30000);

@@ -1,30 +1,54 @@
 // Pure helpers shared by the background worker and the pages.
 // Nothing in here touches chrome.* so it can be tested with plain Node.
 
+// Focus hours are grouped the way people think of their week: weekdays and
+// weekends, each with any number of windows. A window may run past midnight.
+export const GROUPS = {
+  weekdays: { label: 'Weekdays', range: 'Mon – Fri', days: [1, 2, 3, 4, 5] },
+  weekends: { label: 'Weekends', range: 'Sat – Sun', days: [0, 6] },
+};
+
 export const DEFAULTS = {
   sites: ['x.com', 'youtube.com', 'instagram.com', 'reddit.com'],
   limitEnabled: true,
   dailyLimitMin: 30,
   focus: {
     enabled: false,
-    // Each period has its own days, so weekdays and weekends can differ. 0 = Sunday.
-    periods: [
-      { start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] },
-      { start: '10:00', end: '13:00', days: [0, 6] },
+    weekdays: [
+      { start: '09:00', end: '11:00' },
+      { start: '22:00', end: '23:30' },
     ],
+    weekends: [{ start: '10:00', end: '12:00' }],
   },
 };
 
+// Older versions stored focus as {start,end,days} (0.1) or periods with days (0.2).
+function migrateFocus(focus) {
+  const periods = focus.periods ?? (focus.start ? [{ start: focus.start, end: focus.end, days: focus.days ?? [] }] : null);
+  if (!periods) return null;
+  const pick = (days) =>
+    periods.filter((p) => p.days.some((d) => days.includes(d))).map(({ start, end }) => ({ start, end }));
+  return { weekdays: pick(GROUPS.weekdays.days), weekends: pick(GROUPS.weekends.days) };
+}
+
 export function withDefaults(settings) {
   const focus = settings?.focus ?? {};
-  // v0.1 stored a single period as focus.{start,end,days}.
-  const periods = focus.periods ??
-    (focus.start ? [{ start: focus.start, end: focus.end, days: focus.days ?? [] }] : DEFAULTS.focus.periods);
+  const windows = migrateFocus(focus) ?? {
+    weekdays: focus.weekdays ?? DEFAULTS.focus.weekdays,
+    weekends: focus.weekends ?? DEFAULTS.focus.weekends,
+  };
   return {
     ...DEFAULTS,
     ...settings,
-    focus: { enabled: focus.enabled ?? DEFAULTS.focus.enabled, periods: structuredClone(periods) },
+    focus: structuredClone({ enabled: focus.enabled ?? DEFAULTS.focus.enabled, ...windows }),
   };
+}
+
+// Every window, tagged with the days it applies to.
+export function periodsOf(focus) {
+  return Object.entries(GROUPS).flatMap(([key, g]) =>
+    (focus[key] ?? []).map((w) => ({ ...w, days: g.days })),
+  );
 }
 
 // "https://www.X.com/home" -> "x.com". Returns '' for anything that isn't a domain.
@@ -73,7 +97,20 @@ export function inPeriod(p, d) {
 
 export function activePeriod(focus, d) {
   if (!focus?.enabled) return null;
-  return focus.periods.find((p) => inPeriod(p, d)) ?? null;
+  return periodsOf(focus).find((p) => inPeriod(p, d)) ?? null;
+}
+
+// Which group's windows apply to a date: weekdays or weekends.
+export function groupOf(d) {
+  return GROUPS.weekends.days.includes(d.getDay()) ? 'weekends' : 'weekdays';
+}
+
+// "09:00" -> "9:00", and windows sorted by start time.
+export function fmtHM(hhmm) {
+  return hhmm.replace(/^0(\d)/, '$1');
+}
+export function sortWindows(ws) {
+  return [...ws].sort((a, b) => toMin(a.start) - toMin(b.start));
 }
 
 export function inFocus(focus, d) {

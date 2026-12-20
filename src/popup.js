@@ -1,4 +1,4 @@
-import { withDefaults, dayKey, status, inPeriod, fmtClock, fmtDuration, fmtDays } from './lib.js';
+import { withDefaults, dayKey, status, inPeriod, periodsOf, sortWindows, fmtHM, GROUPS, fmtClock, fmtDuration } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,18 +36,19 @@ async function render() {
   $('bar').hidden = !s.limitEnabled;
 
   const f = s.focus;
-  const periods = f.enabled ? f.periods.filter((p) => p.days.length) : [];
+  const groups = f.enabled ? Object.keys(GROUPS).filter((k) => f[k].length) : [];
+  const active = periodsOf(f).filter((p) => inPeriod(p, now));
   $('focus').replaceChildren(
-    ...(periods.length
-      ? periods.map((p) => {
+    ...(groups.length
+      ? groups.map((k) => {
+          const on = f.enabled && active.some((p) => p.days === GROUPS[k].days);
           const row = document.createElement('div');
           row.className = 'period';
-          row.innerHTML = `<span class="dot ${inPeriod(p, now) ? 'on' : ''}"></span>`;
-          const days = fmtDays(p.days);
-          row.append(`${days[0].toUpperCase() + days.slice(1)}`);
+          row.innerHTML = `<span class="dot ${on ? 'on' : ''}"></span>`;
+          row.append(GROUPS[k].label);
           const t = document.createElement('span');
           t.className = 'muted';
-          t.textContent = `${p.start}–${p.end}`;
+          t.textContent = sortWindows(f[k]).map((w) => `${fmtHM(w.start)}–${fmtHM(w.end)}`).join('\n');
           row.append(t);
           return row;
         })

@@ -37,19 +37,38 @@
 
     .row { display: flex; align-items: center; gap: 10px; }
     input[type='number'] { width: 80px; }
-    .period { padding: 16px 0; border-bottom: 1px solid var(--line); }
-    .period:first-child { padding-top: 0; }
-    .period .label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 13px; }
-    .link { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; }
-    .link.quiet { color: var(--muted); }
-    .link:hover { text-decoration: underline; text-underline-offset: 3px; }
-    #addPeriod { margin-top: 16px; }
-    .days { display: flex; gap: 6px; margin-top: 12px; }
-    .days button {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 1px solid var(--line); background: var(--surface); font-size: 13px;
+    .groups { display: grid; gap: 14px; }
+    .group {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px 16px;
     }
-    .days button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .group-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .group-head h3 { font-family: var(--serif); font-weight: 400; font-size: 17px; margin: 0; }
+    .group-head .today {
+      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--accent); margin-left: 8px;
+    }
+
+    .timeline { position: relative; height: 8px; margin: 16px 0 6px; border-radius: 4px; background: var(--bg); }
+    .timeline .seg { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); }
+    .timeline .now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+    .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .windows { list-style: none; margin: 14px 0 0; padding: 0; }
+    .windows li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+    .windows li:first-child { border-top: 0; }
+    .windows .len { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .windows .x {
+      border: 0; background: none; color: var(--muted);
+      width: 26px; height: 26px; border-radius: 50%; font-size: 16px; line-height: 1;
+    }
+    .windows .x:hover { background: var(--bg); color: var(--ink); }
+    .empty { margin: 14px 0 0; font-size: 13px; }
+
+    .link { border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; margin-top: 10px; }
+    .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
     .today { margin-top: 18px; font-size: 13px; }
     .today .bar { margin-top: 8px; }
@@ -102,10 +121,9 @@
         <h2>Focus hours</h2>
         <label class="switch"><input type="checkbox" id="focusEnabled"><span></span></label>
       </div>
-      <p class="hint muted">The sites stay closed during these hours, whatever is left of your allowance. Give weekdays and weekends their own hours; a period can run past midnight.</p>
+      <p class="hint muted">The sites stay closed in these windows, whatever is left of your allowance. Add as many windows as you like; one can run past midnight.</p>
       <div class="body">
-        <div id="periods"></div>
-        <button class="link" type="button" id="addPeriod">+ Add hours</button>
+        <div class="groups" id="groups"></div>
       </div>
     </section>
   </main>
