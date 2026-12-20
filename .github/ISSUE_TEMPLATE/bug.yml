@@ -1,0 +1,41 @@
+name: Bug report
+description: Something isn't working the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time. The more specific, the faster it gets fixed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+      placeholder: My allowance ran out after 10 minutes, but it's set to 30.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it happen?
+      placeholder: |
+        1. Set weekday allowance to 30 min
+        2. Watch YouTube in one tab, keep another window in front
+        3. ...
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Dia 1.2 on macOS 15
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Hourglass version
+      description: Shown on the extension's card on the extensions page.
+      placeholder: 0.4.0
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, your settings, errors from "Inspect views → service worker" on the extensions page.

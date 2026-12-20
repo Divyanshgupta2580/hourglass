@@ -1,0 +1,29 @@
+name: Feature idea
+description: Something Hourglass could do for you
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the moment this would help with?
+      description: Describe the situation, not only the solution. "I open Reddit without thinking when..." helps us find the best fix.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Hourglass to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you've thought of
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - Not right now
+        - Yes, with some pointers
+        - Yes, I've got it

@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "preview": "node dev/preview.mjs",
+    "screenshots": "sh dev/screenshots.sh"
   }
 }

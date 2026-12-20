@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Hourglass · UI preview</title>
+<style>
+  body { margin: 0; padding: 32px; background: #d9d6cf; font: 13px -apple-system, system-ui, sans-serif; color: #444; }
+  h2 { font: 600 12px system-ui; text-transform: uppercase; letter-spacing: .08em; margin: 32px 0 12px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { margin-top: 6px; }
+  iframe { border: 0; border-radius: 10px; box-shadow: 0 6px 24px rgb(0 0 0 / .15); background: #fff; }
+</style></head>
+<body>
+  <h2>Toolbar popup</h2>
+  <div class="row">
+    <figure><iframe src="/src/popup.html?used=720&focus=1" width="280" height="236"></iframe><figcaption>Time left</figcaption></figure>
+    <figure><iframe src="/src/popup.html?used=1620" width="280" height="236"></iframe><figcaption>Under 5 minutes</figcaption></figure>
+    <figure><iframe src="/src/popup.html?used=1800" width="280" height="236"></iframe><figcaption>Allowance used</figcaption></figure>
+    <figure><iframe src="/src/popup.html?used=300&focus=all" width="280" height="236"></iframe><figcaption>During focus hours</figcaption></figure>
+  </div>
+  <h2>Page shown instead of a closed site</h2>
+  <div class="row">
+    <figure><iframe src="/src/blocked.html?focus=all" width="560" height="380"></iframe><figcaption>Focus hours</figcaption></figure>
+    <figure><iframe src="/src/blocked.html?used=1800" width="560" height="380"></iframe><figcaption>Allowance used</figcaption></figure>
+  </div>
+  <h2>Settings</h2>
+  <div class="row">
+    <figure><iframe src="/src/options.html?used=720&focus=1" width="760" height="1150"></iframe><figcaption>Settings page</figcaption></figure>
+  </div>
+</body></html>

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/vmsh-mount/hourglass/blob/main/CONTRIBUTING.md
+    about: How the code is laid out and how to preview changes.
